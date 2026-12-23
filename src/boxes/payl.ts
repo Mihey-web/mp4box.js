@@ -8,6 +8,6 @@ export class paylBox extends Box {
   text: string;
 
   parse(stream: MultiBufferStream) {
-    this.text = stream.readString(this.size - this.hdr_size);
+    this.text = stream.readString(this.size - this.hdr_size, 'UTF-8');
   }
 }

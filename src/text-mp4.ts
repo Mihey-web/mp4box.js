@@ -60,9 +60,9 @@ export class XMLSubtitlein4Parser {
     };
     const stream = new DataStream(sample.data.buffer);
     if (!sample.subsamples || sample.subsamples.length === 0) {
-      res.documentString = stream.readString(sample.data.length);
+      res.documentString = stream.readString(sample.data.length, 'UTF-8');
     } else {
-      res.documentString = stream.readString(sample.subsamples[0].size);
+      res.documentString = stream.readString(sample.subsamples[0].size, 'UTF-8');
       if (sample.subsamples.length > 1) {
         for (let i = 1; i < sample.subsamples.length; i++) {
           res.resources[i] = stream.readUint8Array(sample.subsamples[i].size);
@@ -79,7 +79,7 @@ export class XMLSubtitlein4Parser {
 export class Textin4Parser {
   parseSample(sample: Sample) {
     const stream = new DataStream(sample.data.buffer);
-    const textString = stream.readString(sample.data.length);
+    const textString = stream.readString(sample.data.length, 'UTF-8');
     return textString;
   }
 
@@ -100,6 +100,11 @@ export class TX3GParser {
       return;
     }
 
-    return stream.readString(size);
+    // 3GPP TS 26.245: UTF-8, or UTF-16 if the text starts with a byte order mark
+    const start = stream.getPosition();
+    const mark = size > 1 ? stream.readUint16() : 0;
+    const charset = mark === 0xfeff ? 'UTF-16BE' : mark === 0xfffe ? 'UTF-16LE' : 'UTF-8';
+    stream.seek(start);
+    return stream.readString(size, charset);
   }
 }
